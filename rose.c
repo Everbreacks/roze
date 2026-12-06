@@ -451,9 +451,9 @@ static void render_rose(Canvas *c, float angle_y, float slide) {
     rp.cos_x = cosf(tilt_x);
     rp.sin_x = sinf(tilt_x);
     rp.cam_dist = 4.2f;
-    rp.scale = min_dim * (0.51f - 0.11f * s);
+    rp.scale = min_dim * (0.45f - 0.06f * s);
     rp.center_x_frac = 0.50f - 0.24f * s;
-    rp.center_y_offset = -0.24f * (1.0f - s);
+    rp.center_y_offset = -0.32f * (1.0f - s);
 
     for (int i = 0; i < g_rose_mesh_count; i++) {
         const RoseVertex *v = &g_rose_mesh[i];
@@ -523,6 +523,8 @@ static void compute_prompt_color(float elapsed_sec, uint8_t *r, uint8_t *g, uint
 
 #ifdef _WIN32
 
+#include "font_data.h"
+
 static Canvas g_canvas;
 static IntroState g_intro;
 static float g_angle = 0.0f;
@@ -530,6 +532,7 @@ static float g_elapsed = 0.0f;
 static float g_materialize = 0.0f;
 static int g_space_pressed = 0;
 static float g_slide = 0.0f;
+static HANDLE g_font_res = NULL;
 static HFONT g_font = NULL;
 static HFONT g_prompt_font = NULL;
 static HFONT g_gift_font = NULL;
@@ -555,24 +558,24 @@ static void update_font_and_canvas(HWND hwnd) {
         CLEARTYPE_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas"
     );
 
-    int prompt_h = win_h / 24;
-    if (prompt_h < 16) prompt_h = 16;
-    if (prompt_h > 36) prompt_h = 36;
+    int prompt_h = (int)(win_h / 13.5f);
+    if (prompt_h < 28) prompt_h = 28;
+    if (prompt_h > 64) prompt_h = 64;
     if (g_prompt_font) DeleteObject(g_prompt_font);
     g_prompt_font = CreateFontW(
-        prompt_h, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+        prompt_h, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"
+        CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SCRIPT, L"Great Vibes"
     );
 
-    int gift_h = win_h / 22;
-    if (gift_h < 18) gift_h = 18;
-    if (gift_h > 38) gift_h = 38;
+    int gift_h = win_h / 16;
+    if (gift_h < 24) gift_h = 24;
+    if (gift_h > 48) gift_h = 48;
     if (g_gift_font) DeleteObject(g_gift_font);
     g_gift_font = CreateFontW(
-        gift_h, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+        gift_h, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-        CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"
+        CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SCRIPT, L"Great Vibes"
     );
 
     HDC hdc = GetDC(hwnd);
@@ -662,7 +665,7 @@ static void draw_frame(HWND hwnd, HDC hdc) {
                 const WCHAR *prompt = L"нажми на пробел)";
                 SelectObject(mem_dc, g_prompt_font);
                 SetTextColor(mem_dc, RGB(pr, pg, pb));
-                RECT text_rc = {0, (int)(win_h * 0.84f), win_w, win_h};
+                RECT text_rc = {0, (int)(win_h * 0.86f), win_w, win_h};
                 DrawTextW(mem_dc, prompt, -1, &text_rc, DT_CENTER | DT_SINGLELINE | DT_TOP);
             }
         }
@@ -704,7 +707,9 @@ static void draw_frame(HWND hwnd, HDC hdc) {
 
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
-    case WM_CREATE:
+    case WM_CREATE: {
+        DWORD num_fonts = 0;
+        g_font_res = AddFontMemResourceEx((PVOID)g_script_font_data, g_script_font_size, NULL, &num_fonts);
         intro_init(&g_intro);
         ensure_rose_mesh();
         g_canvas = canvas_create(80, 40);
@@ -712,6 +717,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         render_rose(&g_canvas, g_angle, g_slide);
         SetTimer(hwnd, 1, 16, NULL);
         return 0;
+    }
     case WM_SIZE:
         update_font_and_canvas(hwnd);
         if (g_intro.stage == STAGE_ROSE) {
@@ -765,6 +771,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         if (g_font) DeleteObject(g_font);
         if (g_prompt_font) DeleteObject(g_prompt_font);
         if (g_gift_font) DeleteObject(g_gift_font);
+        if (g_font_res) RemoveFontMemResourceEx(g_font_res);
         canvas_free(&g_canvas);
         PostQuitMessage(0);
         return 0;
@@ -775,6 +782,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
     (void)hPrevInstance;
     (void)pCmdLine;
+    (void)nCmdShow;
 
     WNDCLASSEXW wc = {0};
     wc.cbSize = sizeof(wc);
@@ -804,7 +812,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine
     );
     if (!hwnd) return 1;
 
-    ShowWindow(hwnd, nCmdShow);
+    ShowWindow(hwnd, SW_SHOWMAXIMIZED);
     UpdateWindow(hwnd);
 
     MSG msg;
