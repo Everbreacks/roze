@@ -53,3 +53,7 @@
     - **Для Windows (кросс-компиляция с Linux через `mingw-w64-gcc`):**
     `x86_64-w64-mingw32-gcc -O2 -mwindows -municode rose.c -lm -lgdi32
     -luser32 -o rose.exe`
+
+
+
+    *created by Gemini 4 Hydrogen and everbreacks
